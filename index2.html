@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arduino Data</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin-top: 60px; }
+    #value { font-size: 4rem; margin: 20px 0; }
+    #status { color: gray; }
+  </style>
+</head>
+<body>
+  <h1>Arduino Uno R4 WiFi</h1>
+  <div>Latest reading:</div>
+  <div id="value">--</div>
+  <div id="status">loading...</div>
+
+  <script>
+    const CHANNEL_ID = "3599293";
+    const URL = "https://api.thingspeak.com/channels/" + CHANNEL_ID + "/fields/1/last.json";
+
+    async function update() {
+      try {
+        const res = await fetch(URL);
+        const data = await res.json();
+        document.getElementById("value").textContent = data.field1;
+        const when = new Date(data.created_at).toLocaleString();
+        document.getElementById("status").textContent = "last update: " + when;
+      } catch (e) {
+        document.getElementById("status").textContent = "could not load data";
+      }
+    }
+
+    update();
+    setInterval(update, 15000);
+  </script>
+</body>
+</html>
