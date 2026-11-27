@@ -6,155 +6,123 @@
   <title>Arduino Dashboard</title>
   <style>
     :root {
-      --bg1: #0f172a;
-      --bg2: #1e293b;
-      --card: rgba(255, 255, 255, 0.07);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --good: #4ade80;
-      --bad: #f87171;
+      --bg1: #0f172a; --bg2: #1e293b;
+      --card: rgba(255,255,255,0.07);
+      --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #38bdf8; --good: #4ade80; --bad: #f87171;
     }
-
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      margin: 0; min-height: 100vh; padding: 30px 16px;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       color: var(--text);
       background: linear-gradient(135deg, var(--bg1), var(--bg2));
     }
-
-    .card {
-      width: 92%;
-      max-width: 420px;
-      padding: 32px 28px;
-      border-radius: 20px;
-      background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-      text-align: center;
-    }
-
-    h1 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 600; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
-
-    .value {
-      font-size: 4.5rem;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1;
-    }
-    .unit { color: var(--muted); font-size: 1rem; margin-top: 6px; }
-
-    .bar {
-      height: 10px;
-      margin: 24px 0 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
-      transition: width 0.6s ease;
-    }
-
-    .chart { width: 100%; height: 80px; margin-top: 20px; }
-    .chart polyline {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 2;
-      stroke-linejoin: round;
-      stroke-linecap: round;
-    }
-
+    h1 { text-align: center; margin: 0 0 4px; font-size: 1.4rem; }
     .status {
-      margin-top: 22px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      display: flex; justify-content: center; align-items: center;
+      gap: 8px; margin: 8px 0 28px; color: var(--muted); font-size: 0.85rem;
     }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
     .dot.ok { background: var(--good); box-shadow: 0 0 8px var(--good); }
     .dot.err { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+
+    .grid {
+      display: grid; gap: 18px; max-width: 1000px; margin: 0 auto;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+    .card {
+      padding: 24px 20px; border-radius: 18px; text-align: center;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+    .name { color: var(--muted); font-size: 0.95rem; margin-bottom: 10px; }
+    .value { font-size: 3.2rem; font-weight: 700; line-height: 1; }
+    .bar {
+      height: 8px; margin: 18px 0 6px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); overflow: hidden;
+    }
+    .bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.6s ease; }
+    .chart { width: 100%; height: 60px; margin-top: 14px; }
+    .chart polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Arduino Uno R4 WiFi</h1>
-    <div class="subtitle">Live sensor reading</div>
-
-    <div class="value" id="value">--</div>
-    <div class="unit" id="unit">analog value (0 to 1023)</div>
-
-    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
-
-    <svg class="chart" id="chart" viewBox="0 0 300 80" preserveAspectRatio="none">
-      <polyline id="line" points=""></polyline>
-    </svg>
-
-    <div class="status">
-      <span class="dot" id="dot"></span>
-      <span id="status">loading...</span>
-    </div>
-  </div>
+  <h1>Arduino Uno R4 WiFi</h1>
+  <div class="status"><span class="dot" id="dot"></span><span id="status">loading...</span></div>
+  <div class="grid" id="grid"></div>
 
   <script>
-    const CHANNEL_ID = "3599293";
-    const MAX_VALUE = 1023;   // top of your scale, change for other sensors
-    const URL = "https://api.thingspeak.com/channels/" + CHANNEL_ID + "/fields/1.json?results=20";
+    const CHANNEL_ID = "YOUR_CHANNEL_ID";
 
-    const valueEl = document.getElementById("value");
-    const barEl = document.getElementById("barFill");
-    const lineEl = document.getElementById("line");
-    const dotEl = document.getElementById("dot");
-    const statusEl = document.getElementById("status");
+    // One line per sensor. Add or remove lines to match your fields.
+    const SENSORS = [
+      { field: "field1", label: "Sensor A0", unit: "",  max: 1023, color: "#38bdf8" },
+      { field: "field2", label: "Sensor A1", unit: "",  max: 1023, color: "#4ade80" },
+      { field: "field3", label: "Sensor A2", unit: "",  max: 1023, color: "#f472b6" }
+    ];
 
-    function drawChart(values) {
+    const URL = "https://api.thingspeak.com/channels/" + CHANNEL_ID + "/feeds.json?results=20";
+    const grid = document.getElementById("grid");
+
+    // Build the cards once
+    SENSORS.forEach(s => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML =
+        '<div class="name">' + s.label + '</div>' +
+        '<div class="value" id="v-' + s.field + '" style="color:' + s.color + '">--</div>' +
+        '<div class="bar"><div class="bar-fill" id="b-' + s.field + '" style="background:' + s.color + '"></div></div>' +
+        '<svg class="chart" viewBox="0 0 300 60" preserveAspectRatio="none">' +
+        '<polyline id="l-' + s.field + '" stroke="' + s.color + '" points=""></polyline></svg>';
+      grid.appendChild(card);
+    });
+
+    function drawLine(id, values) {
       if (values.length < 2) return;
-      const min = Math.min(...values);
-      const max = Math.max(...values);
+      const min = Math.min(...values), max = Math.max(...values);
       const range = max - min || 1;
-      const points = values.map((v, i) => {
+      const pts = values.map((v, i) => {
         const x = (i / (values.length - 1)) * 300;
-        const y = 75 - ((v - min) / range) * 70;
+        const y = 55 - ((v - min) / range) * 50;
         return x.toFixed(1) + "," + y.toFixed(1);
       });
-      lineEl.setAttribute("points", points.join(" "));
+      document.getElementById(id).setAttribute("points", pts.join(" "));
     }
 
     async function update() {
+      const dot = document.getElementById("dot");
+      const status = document.getElementById("status");
       try {
         const res = await fetch(URL);
         const data = await res.json();
-        const feeds = data.feeds.filter(f => f.field1 !== null);
-        const values = feeds.map(f => parseFloat(f.field1));
-        const latest = feeds[feeds.length - 1];
+        const feeds = data.feeds;
+        const last = feeds[feeds.length - 1];
 
-        valueEl.textContent = latest.field1;
-        barEl.style.width = Math.min(100, (values[values.length - 1] / MAX_VALUE) * 100) + "%";
-        drawChart(values);
+        SENSORS.forEach(s => {
+          const values = feeds
+            .filter(f => f[s.field] !== null)
+            .map(f => parseFloat(f[s.field]));
+          if (!values.length) return;
+          const latest = values[values.length - 1];
 
-        dotEl.className = "dot ok";
-        statusEl.textContent = "Updated " + new Date(latest.created_at).toLocaleTimeString();
+          document.getElementById("v-" + s.field).textContent = latest + (s.unit ? " " + s.unit : "");
+          document.getElementById("b-" + s.field).style.width =
+            Math.min(100, (latest / s.max) * 100) + "%";
+          drawLine("l-" + s.field, values);
+        });
+
+        dot.className = "dot ok";
+        status.textContent = "Updated " + new Date(last.created_at).toLocaleTimeString();
       } catch (e) {
-        dotEl.className = "dot err";
-        statusEl.textContent = "Could not load data";
+        dot.className = "dot err";
+        status.textContent = "Could not load data";
       }
     }
-   update();
-    setInterval(update,15000);
-  
+
+    update();
+    setInterval(update, 15000);
   </script>
 </body>
 </html>
