@@ -59,8 +59,8 @@
     // One line per sensor. Add or remove lines to match your fields.
     const SENSORS = [
       { field: "field1", label: "Sensor A0", unit: "",  max: 1023, color: "#38bdf8" },
-      { field: "field2", label: "Sensor A1", unit: "",  max: 1023, color: "#4ade80" },
-      { field: "field3", label: "Sensor A2", unit: "",  max: 1023, color: "#f472b6" }
+      { field: "field4", label: "Temperature", unit: "°C", max: 50,  color: "#fb923c" },
+      { field: "field5", label: "Humidity",    unit: "%",  max: 100, color: "#38bdf8" }
     ];
 
     const URL = "https://api.thingspeak.com/channels/" + CHANNEL_ID + "/feeds.json?results=20";
